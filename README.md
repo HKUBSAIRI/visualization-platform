@@ -21,3 +21,6 @@ No datasets, live credentials or account records are included.
 Store matching PDF and UTF-8 JSON files under the private account database's sibling directory `publications/`. Use the same filename stem for both. Metadata requires a five-digit `company` code, integer `year`, `title`, `date` string, and explicit `published: true`. The default plan is paid. Use `plan: "free"` only for approved reports. Both plans require the company and year to be in the account's accessible catalog.
 
 Run `python -m unittest backend.test_disclosure` and `node backend/check_frontend.cjs` to check disclosure calculations and the dashboard.
+## Environmental report generator
+
+See [the standalone report engine](report_engine/README.md) for internal company research drafts, validation and model usage accounting.
