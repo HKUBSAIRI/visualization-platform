@@ -15,3 +15,9 @@ Account state defaults to private/accounts.sqlite3. Keep this directory outside 
 Place the single approved workbook under output/, run `python prepare_workbook_revenue.py`, then move workbook-revenue.json to private/. Set ESG_PORTAL_STATE to the absolute path of the account database before running `python -m backend.workbook_revenue`. On Linux use `python -m backend.revenue_batch --sync-only` for scheduled reconciliation. Legacy browser enrichment requires separate provider infrastructure and is unnecessary for workbook imports.
 
 No datasets, live credentials or account records are included.
+
+## Company reports
+
+Store matching PDF and UTF-8 JSON files under the private account database's sibling directory `publications/`. Use the same filename stem for both. Metadata requires a five-digit `company` code, integer `year`, `title`, `date` string, and explicit `published: true`. The default plan is paid. Use `plan: "free"` only for approved reports. Both plans require the company and year to be in the account's accessible catalog.
+
+Run `python -m unittest backend.test_disclosure` and `node backend/check_frontend.cjs` to check disclosure calculations and the dashboard.

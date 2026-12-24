@@ -4,7 +4,7 @@ import os
 import sys
 from contextlib import contextmanager
 
-METRICS = {
+METRICS = {**{'recycle': ('water_recycled_volume', '循环利用水量', 'm³'), 'reuse': ('water_recycling_rate', '水循环利用率', '%'), 'cod': ('cod_emission', 'COD', 't'), 'nh': ('ammonia_nitrogen_emission', '氨氮', 't'), 'tn': ('total_nitrogen_emission', '总氮', 't'), 'tp': ('total_phosphorus_emission', '总磷', 't')},
     'revenue': ('', '营业收入', '百万原币'),
     'waterI': ('', '取水强度', 'm³/百万原币'),
     'energyI': ('', '能源消耗强度', 'MWh/百万原币'),
@@ -27,7 +27,7 @@ METRICS = {
 }
 LATEST = '''WITH latest AS (
  SELECT DISTINCT ON (r.company_id,r.report_year) r.report_id,r.company_id,r.report_year
- FROM reports r WHERE r.deleted_at IS NULL
+ FROM reports r WHERE r.deleted_at IS NULL AND r.report_year BETWEEN 1900 AND EXTRACT(YEAR FROM CURRENT_DATE)
  ORDER BY r.company_id,r.report_year,r.revision DESC NULLS LAST,r.created_at DESC,r.report_id
 ) '''
 
@@ -51,7 +51,7 @@ class Repository:
             rows = db.execute(LATEST+'''SELECT c.hkex_code,c.name,c.name_en,c.sasb_industry,
                 array_agg(DISTINCT l.report_year ORDER BY l.report_year) AS years,
                 md5(COALESCE(string_agg(concat_ws('|',l.report_id,m.metric_id,m.value_numeric,m.value_display,
-                    m.value_source,m.unit,m.data_year,m.deleted_at,m.low_confidence,m.conflict_flag,m.scope_pending),
+                    m.value_type,m.value_source,m.unit,m.data_year,m.deleted_at,m.low_confidence,m.conflict_flag,m.scope_pending),
                     ',' ORDER BY l.report_year,m.metric_id),'')) AS source_revision
                 FROM latest l JOIN companies c USING(company_id)
                 LEFT JOIN report_metric_results m ON m.report_id=l.report_id
@@ -85,9 +85,14 @@ class Repository:
                 value = float(value)
                 if not math.isfinite(value):
                     value = None
+            if k=='cooling' and str(value).strip().upper() in ('','N/A','NA','NONE'):valid=False
             if not valid:
                 value = None
             item['values'][k] = value
+            source=r['value_type']
+            item.setdefault('sources',{})[k]=('missing' if value is None else
+                source if source in ('CALCULATED','INFERRED') or
+                (source=='REPORTED' and r['value_source']=='EXTRACTED') else 'pending')
             item['status'][k] = 'available' if value is not None else ('unresolved' if r['value_source'] != 'MISSING' else 'missing')
         for item in out.values():
             if 'carbon' in fields:

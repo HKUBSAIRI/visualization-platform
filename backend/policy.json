@@ -1,7 +1,55 @@
 {
-  "free_company_codes": ["00700", "00728", "00941"],
-  "free_fields": ["water", "energy", "carbon", "revenue", "waterI", "energyI", "carbonI", "electricity", "renewable", "share", "pue", "wue"],
-  "paid_fields": ["water", "consumption", "discharge", "energy", "electricity", "renewable", "share", "s1", "s2", "s3", "carbon", "pue", "wue", "cooling", "disclosure", "revenue", "waterI", "energyI", "carbonI"],
-  "aggregate_fields": ["water", "energy", "carbon"],
+  "free_company_codes": [
+    "00700",
+    "00728",
+    "00941"
+  ],
+  "free_fields": [
+    "water",
+    "energy",
+    "carbon",
+    "revenue",
+    "waterI",
+    "energyI",
+    "carbonI",
+    "electricity",
+    "renewable",
+    "share",
+    "pue",
+    "wue"
+  ],
+  "paid_fields": [
+    "water",
+    "consumption",
+    "discharge",
+    "energy",
+    "electricity",
+    "renewable",
+    "share",
+    "s1",
+    "s2",
+    "s3",
+    "carbon",
+    "pue",
+    "wue",
+    "cooling",
+    "disclosure",
+    "revenue",
+    "waterI",
+    "energyI",
+    "carbonI",
+    "recycle",
+    "reuse",
+    "cod",
+    "nh",
+    "tn",
+    "tp"
+  ],
+  "aggregate_fields": [
+    "water",
+    "energy",
+    "carbon",
+    "electricity"
+  ],
   "minimum_group_size": 5
 }

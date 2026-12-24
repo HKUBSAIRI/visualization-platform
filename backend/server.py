@@ -102,7 +102,7 @@ def create_app(repo=None, state_path=None, policy=None, revenue_provider=None):
             response.headers['Strict-Transport-Security'] = 'max-age=31536000'
         if request.url.path.startswith('/api/'):
             # No query strings, auth request bodies, email addresses or DB response bodies.
-            route = '/api/company/{code}' if request.url.path.startswith('/api/company/') else '/api/revenue/{code}' if request.url.path.startswith('/api/revenue/') else request.url.path if request.url.path in ('/api/preview','/api/session','/api/register','/api/login','/api/logout','/api/catalog','/api/compare','/api/overview','/api/revenue-search','/api/revenue-confirm') else '/api/unknown'
+            route = '/api/company/{code}' if request.url.path.startswith('/api/company/') else '/api/revenue/{code}' if request.url.path.startswith('/api/revenue/') else request.url.path if request.url.path in ('/api/preview','/api/session','/api/register','/api/login','/api/logout','/api/disclosure','/api/insights','/api/library','/api/catalog','/api/compare','/api/overview','/api/revenue-search','/api/revenue-confirm') else '/api/unknown'
             security.audit(**dict(dict(uid=uid,client=client,route=route,status=response.status_code,code=error,
                 duration_ms=int((time.monotonic()-started)*1000)),**request.state.audit))
         return response
@@ -218,14 +218,16 @@ def create_app(repo=None, state_path=None, policy=None, revenue_provider=None):
                     continue
                 data = repo.values(year, fields)
                 totals = {}
+                averages = {}
                 for k in fields:
                     vals = [row['values'].get(k) for code,row in data.items()
                             if code in members and row['values'].get(k) is not None]
                     if len(vals) >= threshold:
                         totals[k] = round(sum(vals),2)
+                        averages[k] = dict(mean=sum(vals)/len(vals),n=len(vals))
                 samples = {code:{k:data[code]['values'].get(k) for k in fields}
                            for code in members & codes & data.keys()}
-                frames.append(dict(year=year,count=len(members),totals=totals,samples=samples))
+                frames.append(dict(year=year,count=len(members),totals=totals,averages=averages,samples=samples))
             cached.update(data=frames, expires=time.monotonic()+60)
             return frames
 
@@ -305,12 +307,16 @@ def create_app(repo=None, state_path=None, policy=None, revenue_provider=None):
         revenue=revenues.approved(request.state.user,code,year) if set(requested)&SPECIAL else None
         results=enrich(values['values'],requested,revenue)
         status={k:('backend_web_supplement' if results[k] is not None else 'missing') if k in SPECIAL else values['status'].get(k,'missing') for k in requested}
-        response={'company':company,'year':year,'values':results,'status':status}
+        response={'company':company,'year':year,'values':results,'status':status,'sources':{k:values.get('sources',{}).get(k) for k in requested}}
         if set(requested)&SPECIAL:
             response['revenue_currency']=revenue['currency'] if revenue else None
             response['revenue_source']={k:revenue[k] for k in ('source_url','source_title','period_start','period_end','currency','verification')} if revenue else None
         return response
 
+    from .disclosure import install
+    install(app,repo,security,max(5,policy["minimum_group_size"]),full_view)
+    from .insights import register
+    register(app,repo,security,allowed_catalog,fields_for,policy,full_view)
     ASSETS = {'/':'index.html','/index.html':'index.html','/portal.js':'portal.js','/i18n.js':'i18n.js','/revenue-i18n.js':'revenue-i18n.js',
         '/style.css':'style.css','/simple.css':'simple.css','/portal.css':'portal.css',
         '/vendor/vue.js':'vendor/vue.js','/vendor/echarts.js':'vendor/echarts.js'}
